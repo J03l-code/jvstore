@@ -1,6 +1,6 @@
 <aside class="admin-sidebar">
     <div class="sidebar-logo">
-        <img src="<?= BASE_URL ?>img/logojvn.png?v=<?= time() ?>" alt="JVN store"
+        <img src="<?= BASE_URL ?>img/logojvn.png?v=<?= time() ?>" alt="JVN Soluciones"
             class="sidebar-logo-img">
         <small>Panel de Administración</small>
     </div>

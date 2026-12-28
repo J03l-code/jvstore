@@ -104,7 +104,7 @@ $heroBadge = getSiteConfig('hero_badge_texto', 'Envío Gratis en compras +$100')
 <!-- MOBILE NAV -->
 <div class="jv-mobile-nav" id="jvMobileNav">
   <div class="jv-mobile-nav-header">
-    <img src="<?= BASE_URL ?>img/logojvn.png" alt="JVN store" style="height:40px">
+    <img src="<?= BASE_URL ?>img/logojvn.png" alt="JVN Soluciones" style="height:40px">
     <button class="jv-mobile-close" onclick="jvToggleNav()"><i class="fas fa-times"></i></button>
   </div>
   <form action="<?= BASE_URL ?>tienda.php" method="GET" style="margin-bottom:20px;display:flex;gap:8px;">

@@ -114,9 +114,9 @@ function getDB()
                     }
                 }
                 
-                // Actualizar nombre del sitio a JVN store
-                $pdo->exec("INSERT INTO `configuracion` (`clave`, `valor`) VALUES ('site_name', 'JVN store')
-                            ON DUPLICATE KEY UPDATE `valor` = 'JVN store'");
+                // Asegurar nombre del sitio (y migrar si aún dice JVN store)
+                $pdo->exec("INSERT IGNORE INTO `configuracion` (`clave`, `valor`) VALUES ('site_name', 'JVN Soluciones')");
+                $pdo->exec("UPDATE `configuracion` SET `valor` = 'JVN Soluciones' WHERE `clave` = 'site_name' AND `valor` = 'JVN store'");
             } catch (Throwable $t) {
                 error_log("Auto-migración DB fallida: " . $t->getMessage());
             }
