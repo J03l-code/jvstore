@@ -27,12 +27,8 @@ $tk       = getSiteConfig('tiktok', '');
   <div class="container">
     <div class="jv-footer-main">
       <div class="jv-footer-brand">
-        <a href="<?= BASE_URL ?>" class="jv-logo-brand jv-logo-light" style="margin-bottom:12px;">
-          <span class="jv-logo-badge">JVN</span>
-          <span class="jv-logo-wordmark">
-            <strong>JVN</strong>
-            <small>Soluciones</small>
-          </span>
+        <a href="<?= BASE_URL ?>" style="display:inline-block;margin-bottom:14px;">
+          <img src="<?= BASE_URL ?>img/logojvn.png?v=3" alt="<?= sanitize($siteName) ?>" style="height:52px;width:auto;background:#fff;padding:6px 14px;border-radius:10px;">
         </a>
         <p>Catálogo comercial de productos y servicios profesionales con atención personalizada en Riobamba.</p>
         <div class="jv-footer-social">

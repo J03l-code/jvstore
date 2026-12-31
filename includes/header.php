@@ -23,7 +23,7 @@ $heroBadge = getSiteConfig('hero_badge_texto', 'Envío Gratis en compras +$100')
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<link rel="shortcut icon" type="image/png" href="<?= BASE_URL ?>img/logojvn.png">
+<link rel="shortcut icon" type="image/png" href="<?= BASE_URL ?>img/logojvn.png?v=3">
 <title><?= isset($pageTitle) ? sanitize($pageTitle).' | ' : '' ?><?= sanitize($siteName) ?></title>
 <meta name="description" content="<?= isset($pageDescription) ? sanitize($pageDescription) : getSiteConfig('site_description', SITE_DESCRIPTION) ?>">
 <link rel="stylesheet" href="<?= BASE_URL ?>css/fonts.css">
@@ -31,7 +31,7 @@ $heroBadge = getSiteConfig('hero_badge_texto', 'Envío Gratis en compras +$100')
 <link rel="stylesheet" href="<?= BASE_URL ?>css/style.css">
 <link rel="stylesheet" href="<?= BASE_URL ?>css/components.css">
 <link rel="stylesheet" href="<?= BASE_URL ?>css/layout.css">
-<link rel="stylesheet" href="<?= BASE_URL ?>css/jvstore.css?v=16.0">
+<link rel="stylesheet" href="<?= BASE_URL ?>css/jvstore.css?v=17.0">
 <?php if(isset($extraCSS)) foreach($extraCSS as $css): ?>
 <link rel="stylesheet" href="<?= BASE_URL ?>css/<?= $css ?>">
 <?php endforeach; ?>
@@ -44,12 +44,8 @@ $heroBadge = getSiteConfig('hero_badge_texto', 'Envío Gratis en compras +$100')
 <!-- HEADER -->
 <header class="jv-header">
   <div class="container inner">
-    <a href="<?= BASE_URL ?>" class="jv-logo jv-logo-brand" aria-label="JVN Soluciones">
-      <span class="jv-logo-badge">JVN</span>
-      <span class="jv-logo-wordmark">
-        <strong>JVN</strong>
-        <small>Soluciones</small>
-      </span>
+    <a href="<?= BASE_URL ?>" class="jv-logo" aria-label="JVN Soluciones">
+      <img src="<?= BASE_URL ?>img/logojvn.png?v=3" alt="<?= sanitize($siteName) ?>">
     </a>
 
     <form class="jv-search" action="<?= BASE_URL ?>tienda.php" method="GET">
@@ -113,13 +109,7 @@ $activeMarcaNav = strtoupper(trim($_GET['marca'] ?? ''));
 <!-- MOBILE NAV -->
 <div class="jv-mobile-nav" id="jvMobileNav">
   <div class="jv-mobile-nav-header">
-    <span class="jv-logo-brand jv-logo-light">
-      <span class="jv-logo-badge">JVN</span>
-      <span class="jv-logo-wordmark">
-        <strong>JVN</strong>
-        <small>Soluciones</small>
-      </span>
-    </span>
+    <img src="<?= BASE_URL ?>img/logojvn.png?v=3" alt="<?= sanitize($siteName) ?>" style="height:40px;width:auto;background:#fff;padding:4px 10px;border-radius:8px;">
     <button class="jv-mobile-close" onclick="jvToggleNav()"><i class="fas fa-times"></i></button>
   </div>
   <form action="<?= BASE_URL ?>tienda.php" method="GET" style="margin-bottom:20px;display:flex;gap:8px;">

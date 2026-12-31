@@ -42,8 +42,8 @@ h1,h2,h3,h4,h5,h6{font-family:var(--font-display);font-weight:700;letter-spacing
 /* ====== HEADER ====== */
 .jv-header{background:var(--white) !important;position:sticky;top:0;z-index:1000;box-shadow:0 4px 20px rgba(0,0,0,.06);border-bottom:1px solid var(--gray-light) !important;}
 .jv-header .inner{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:2rem;padding:10px 0;}
-.jv-logo{display:flex;align-items:center;gap:10px;justify-content:flex-start;width:auto;max-width:240px;height:52px;position:relative;z-index:5;text-decoration:none;}
-.jv-logo img{height:190px;margin-top:-55px;margin-bottom:-55px;width:100%;max-width:100% !important;display:block;filter:drop-shadow(0 2px 4px rgba(0,0,0,.08));object-fit:contain;pointer-events:none;}
+.jv-logo{display:flex;align-items:center;gap:10px;justify-content:flex-start;width:auto;max-width:210px;height:56px;position:relative;z-index:5;text-decoration:none;}
+.jv-logo img{height:54px;width:auto;max-width:200px !important;margin:0;display:block;object-fit:contain;}
 .jv-logo-brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none;}
 .jv-logo-badge{display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--navy),var(--navy-mid));color:#fff;font-family:var(--font-display);font-weight:900;font-size:1.05rem;letter-spacing:.04em;padding:7px 11px;border-radius:10px;box-shadow:0 3px 10px rgba(27,42,74,.22);border-bottom:3px solid var(--gold);line-height:1;}
 .jv-logo-wordmark{display:flex;flex-direction:column;line-height:1.05;}
