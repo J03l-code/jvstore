@@ -74,8 +74,11 @@ if (!empty($_GET['categoria'])) {
     $params[] = $_GET['categoria'];
 }
 if (!empty($_GET['marca'])) {
-    $where[] = "p.marca = ?";
-    $params[] = $_GET['marca'];
+    $where[] = "(p.marca LIKE ? OR c.nombre LIKE ? OR p.nombre LIKE ?)";
+    $marcaTerm = '%' . $_GET['marca'] . '%';
+    $params[] = $marcaTerm;
+    $params[] = $marcaTerm;
+    $params[] = $marcaTerm;
 }
 if (!empty($_GET['precio_min'])) {
     $where[] = "COALESCE(p.precio_oferta, p.precio) >= ?";
@@ -248,21 +251,17 @@ $totalProductos = count($productos);
 
                 <?php if ($totalProductos > 0): ?>
                     <div class="products-grid">
-                        <?php foreach ($productos as $prod): ?>
+                        <?php foreach ($productos as $prod): $esAses = isAsesoramientoProduct($prod); ?>
                             <div class="card product-card">
                                 <a href="<?= BASE_URL ?>producto.php?id=<?= $prod['id'] ?>">
                                     <div class="card-img">
                                         <img src="<?= getProductImage($prod['imagen_url']) ?>"
                                             alt="<?= sanitize($prod['nombre']) ?>" loading="lazy">
-                                        <?php if ($prod['precio_oferta']): ?>
+                                        <?php if (!$esAses && $prod['precio_oferta'] && $prod['precio'] > 0): ?>
                                             <span class="badge-offer">-
                                                 <?= round(100 - ($prod['precio_oferta'] / $prod['precio'] * 100)) ?>%
                                             </span>
                                         <?php endif; ?>
-                                        <span
-                                            class="badge-stock <?= $prod['stock'] > 5 ? 'in-stock' : ($prod['stock'] > 0 ? 'low-stock' : 'no-stock') ?>">
-                                            <?= $prod['stock'] > 5 ? 'En Stock' : ($prod['stock'] > 0 ? 'Últimas ' . $prod['stock'] : 'Agotado') ?>
-                                        </span>
                                     </div>
                                 </a>
                                 <div class="card-body">
@@ -283,17 +282,21 @@ $totalProductos = count($productos);
                                         <?= sanitize($prod['sku'] ?? $prod['oem_code']) ?>
                                     </div>
                                     <div class="card-footer">
-                                        <div>
-                                            <span class="price">
-                                                <?= formatPrice($prod['precio_oferta'] ?? $prod['precio']) ?>
-                                            </span>
-                                            <?php if ($prod['precio_oferta']): ?>
-                                                <span class="price-old">
-                                                    <?= formatPrice($prod['precio']) ?>
+                                        <?php if ($esAses): ?>
+                                            <a href="<?= getAsesoramientoWhatsAppUrl($prod) ?>" target="_blank" rel="noopener" class="btn-asesoramiento">
+                                                <i class="fab fa-whatsapp"></i> Solicitar asesoramiento
+                                            </a>
+                                        <?php else: ?>
+                                            <div>
+                                                <span class="price">
+                                                    <?= formatPrice($prod['precio_oferta'] ?? $prod['precio']) ?>
                                                 </span>
-                                            <?php endif; ?>
-                                        </div>
-                                        <?php if ($prod['stock'] > 0): ?>
+                                                <?php if ($prod['precio_oferta']): ?>
+                                                    <span class="price-old">
+                                                        <?= formatPrice($prod['precio']) ?>
+                                                    </span>
+                                                <?php endif; ?>
+                                            </div>
                                             <button class="btn-add-cart" onclick="addToCart(<?= $prod['id'] ?>)"
                                                 title="Añadir al carrito">
                                                 <i class="fas fa-cart-plus"></i>

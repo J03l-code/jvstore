@@ -31,7 +31,7 @@ $heroBadge = getSiteConfig('hero_badge_texto', 'Envío Gratis en compras +$100')
 <link rel="stylesheet" href="<?= BASE_URL ?>css/style.css">
 <link rel="stylesheet" href="<?= BASE_URL ?>css/components.css">
 <link rel="stylesheet" href="<?= BASE_URL ?>css/layout.css">
-<link rel="stylesheet" href="<?= BASE_URL ?>css/jvstore.css?v=15.0">
+<link rel="stylesheet" href="<?= BASE_URL ?>css/jvstore.css?v=16.0">
 <?php if(isset($extraCSS)) foreach($extraCSS as $css): ?>
 <link rel="stylesheet" href="<?= BASE_URL ?>css/<?= $css ?>">
 <?php endforeach; ?>
@@ -44,12 +44,12 @@ $heroBadge = getSiteConfig('hero_badge_texto', 'Envío Gratis en compras +$100')
 <!-- HEADER -->
 <header class="jv-header">
   <div class="container inner">
-    <a href="<?= BASE_URL ?>" class="jv-logo">
-      <img src="<?= BASE_URL ?>img/logojvn.png" alt="<?= sanitize($siteName) ?>"
-           onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
-      <div class="jv-logo-text" style="display:none">
-        JVN<span> store</span>
-      </div>
+    <a href="<?= BASE_URL ?>" class="jv-logo jv-logo-brand" aria-label="JVN Soluciones">
+      <span class="jv-logo-badge">JVN</span>
+      <span class="jv-logo-wordmark">
+        <strong>JVN</strong>
+        <small>Soluciones</small>
+      </span>
     </a>
 
     <form class="jv-search" action="<?= BASE_URL ?>tienda.php" method="GET">
@@ -84,18 +84,27 @@ $heroBadge = getSiteConfig('hero_badge_texto', 'Envío Gratis en compras +$100')
 </header>
 
 <!-- CATEGORY NAV -->
+<?php
+$catNavLineas = [
+    ['marca' => 'REITAL',   'label' => 'REITAL automatización de accesos'],
+    ['marca' => 'PSA',      'label' => 'PSA purificadores'],
+    ['marca' => 'QUIMELUB', 'label' => 'QUIMELUB limpieza para tu hogar'],
+    ['marca' => 'URSA',     'label' => 'URSA importaciones'],
+];
+$activeMarcaNav = strtoupper(trim($_GET['marca'] ?? ''));
+?>
 <nav class="jv-catnav">
   <div class="container inner">
     <a href="<?= BASE_URL ?>tienda.php" class="all-cats"><i class="fas fa-th-large"></i> Productos</a>
+    <?php foreach($catNavLineas as $ln): ?>
+    <a href="<?= BASE_URL ?>tienda.php?marca=<?= urlencode($ln['marca']) ?>"
+       class="<?= $activeMarcaNav === $ln['marca'] ? 'active' : '' ?>">
+      <?= sanitize($ln['label']) ?>
+    </a>
+    <?php endforeach; ?>
     <a href="<?= BASE_URL ?>servicios.php" <?= basename($_SERVER['PHP_SELF'])=='servicios.php'?'class="active"':'' ?>>
       <i class="fas fa-cogs"></i> Servicios
     </a>
-    <?php foreach($navCats as $nc): ?>
-    <a href="<?= BASE_URL ?>tienda.php?categoria=<?= $nc['slug'] ?>"
-       class="<?= ($_GET['categoria']??'')===$nc['slug']?'active':'' ?>">
-      <?= strtoupper(sanitize($nc['nombre'])) ?>
-    </a>
-    <?php endforeach; ?>
     <a href="<?= BASE_URL ?>nosotros.php" <?= basename($_SERVER['PHP_SELF'])=='nosotros.php'?'class="active"':'' ?>>Nosotros</a>
     <a href="<?= BASE_URL ?>contacto.php" <?= basename($_SERVER['PHP_SELF'])=='contacto.php'?'class="active"':'' ?>>Contacto</a>
   </div>
@@ -104,7 +113,13 @@ $heroBadge = getSiteConfig('hero_badge_texto', 'Envío Gratis en compras +$100')
 <!-- MOBILE NAV -->
 <div class="jv-mobile-nav" id="jvMobileNav">
   <div class="jv-mobile-nav-header">
-    <img src="<?= BASE_URL ?>img/logojvn.png" alt="JVN Soluciones" style="height:40px">
+    <span class="jv-logo-brand jv-logo-light">
+      <span class="jv-logo-badge">JVN</span>
+      <span class="jv-logo-wordmark">
+        <strong>JVN</strong>
+        <small>Soluciones</small>
+      </span>
+    </span>
     <button class="jv-mobile-close" onclick="jvToggleNav()"><i class="fas fa-times"></i></button>
   </div>
   <form action="<?= BASE_URL ?>tienda.php" method="GET" style="margin-bottom:20px;display:flex;gap:8px;">
@@ -112,11 +127,11 @@ $heroBadge = getSiteConfig('hero_badge_texto', 'Envío Gratis en compras +$100')
     <button type="submit" style="padding:10px 16px;background:var(--gold);border:none;border-radius:8px;cursor:pointer;"><i class="fas fa-search"></i></button>
   </form>
   <a href="<?= BASE_URL ?>"><i class="fas fa-home"></i> Inicio</a>
-  <a href="<?= BASE_URL ?>tienda.php"><i class="fas fa-store"></i> Tienda</a>
-  <a href="<?= BASE_URL ?>servicios.php"><i class="fas fa-cogs"></i> Servicios</a>
-  <?php foreach($navCats as $nc): ?>
-  <a href="<?= BASE_URL ?>tienda.php?categoria=<?= $nc['slug'] ?>"><i class="<?= sanitize($nc['icono']) ?>"></i> <?= sanitize($nc['nombre']) ?></a>
+  <a href="<?= BASE_URL ?>tienda.php"><i class="fas fa-store"></i> Todos los Productos</a>
+  <?php foreach($catNavLineas as $ln): ?>
+  <a href="<?= BASE_URL ?>tienda.php?marca=<?= urlencode($ln['marca']) ?>"><i class="fas fa-tag"></i> <?= sanitize($ln['label']) ?></a>
   <?php endforeach; ?>
+  <a href="<?= BASE_URL ?>servicios.php"><i class="fas fa-cogs"></i> Servicios</a>
   <a href="<?= BASE_URL ?>nosotros.php"><i class="fas fa-building"></i> Nosotros</a>
   <a href="<?= BASE_URL ?>contacto.php"><i class="fas fa-envelope"></i> Contacto</a>
   <a href="<?= BASE_URL ?>carrito.php"><i class="fas fa-shopping-cart"></i> Carrito (<?= $cartCount ?>)</a>

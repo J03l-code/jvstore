@@ -21,8 +21,7 @@ require_once 'includes/header.php';
                 <div>
                     <h3>Nuestra Misión</h3>
                     <p>Facilitar el acceso a productos y servicios profesionales de alta calidad mediante la importación y distribución directa,
-                        eliminando intermediarios y ofreciendo precios justos a clientes y negocios
-                        en todo el país.</p>
+                        eliminando intermediarios y ofreciendo precios justos con atención personalizada en Riobamba.</p>
                 </div>
             </div>
             <div class="feature-item">

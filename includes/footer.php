@@ -15,10 +15,9 @@ $tk       = getSiteConfig('tiktok', '');
 <section class="jv-trust">
   <div class="container">
     <div class="jv-trust-grid">
-      <div class="jv-trust-item"><i class="fas fa-shipping-fast"></i><div><h4>Envío Rápido</h4><p>Despacho inmediato a todo el país</p></div></div>
-      <div class="jv-trust-item"><i class="fas fa-shield-alt"></i><div><h4>Compra Segura</h4><p>Productos garantizados y certificados</p></div></div>
-      <div class="jv-trust-item"><i class="fas fa-headset"></i><div><h4>Soporte 24/7</h4><p>Atención personalizada siempre</p></div></div>
-      <div class="jv-trust-item"><i class="fas fa-undo-alt"></i><div><h4>Devoluciones</h4><p>Política de cambios sin complicaciones</p></div></div>
+      <div class="jv-trust-item"><i class="fas fa-map-marker-alt"></i><div><h4>Atención en Riobamba</h4><p>Atención personalizada y asesoría directa</p></div></div>
+      <div class="jv-trust-item"><i class="fas fa-shield-alt"></i><div><h4>Calidad Garantizada</h4><p>Productos certificados y respaldo comercial</p></div></div>
+      <div class="jv-trust-item"><i class="fab fa-whatsapp"></i><div><h4>Pedidos por WhatsApp</h4><p>Confirmamos disponibilidad, entrega y pago</p></div></div>
     </div>
   </div>
 </section>
@@ -28,8 +27,14 @@ $tk       = getSiteConfig('tiktok', '');
   <div class="container">
     <div class="jv-footer-main">
       <div class="jv-footer-brand">
-        <img src="<?= BASE_URL ?>img/logojvn.png" alt="<?= sanitize($siteName) ?>" style="height:48px;margin-bottom:12px">
-        <p>Tu tienda online de confianza. Ofrecemos productos de calidad y servicios profesionales con entrega a todo el país.</p>
+        <a href="<?= BASE_URL ?>" class="jv-logo-brand jv-logo-light" style="margin-bottom:12px;">
+          <span class="jv-logo-badge">JVN</span>
+          <span class="jv-logo-wordmark">
+            <strong>JVN</strong>
+            <small>Soluciones</small>
+          </span>
+        </a>
+        <p>Catálogo comercial de productos y servicios profesionales con atención personalizada en Riobamba.</p>
         <div class="jv-footer-social">
           <?php if($fb): ?><a href="<?=$fb?>" target="_blank"><i class="fab fa-facebook-f"></i></a><?php endif; ?>
           <?php if($ig): ?><a href="<?=$ig?>" target="_blank"><i class="fab fa-instagram"></i></a><?php endif; ?>

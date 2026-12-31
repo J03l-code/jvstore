@@ -58,7 +58,7 @@ switch ($action) {
 
         try {
             $db   = getDB();
-            $stmt = $db->prepare("SELECT id, nombre, precio, precio_oferta, stock, imagen_url FROM productos WHERE id = ? AND activo = 1");
+            $stmt = $db->prepare("SELECT id, nombre, precio, precio_oferta, stock, imagen_url, modalidad FROM productos WHERE id = ? AND activo = 1");
             $stmt->execute([$productId]);
             $prod = $stmt->fetch();
         } catch (Throwable $e) {
@@ -70,8 +70,8 @@ switch ($action) {
             jsonResponse(['success' => false, 'message' => 'Producto no encontrado o no disponible.']);
         }
 
-        if ((int)$prod['stock'] < $cantidad) {
-            jsonResponse(['success' => false, 'message' => 'Stock insuficiente. Solo quedan ' . $prod['stock'] . ' unidades.']);
+        if (($prod['modalidad'] ?? 'pedido') === 'asesoramiento') {
+            jsonResponse(['success' => false, 'message' => 'Este producto se gestiona únicamente mediante asesoramiento por WhatsApp.']);
         }
 
         // Inicializar carrito en sesión si no existe
@@ -86,9 +86,6 @@ switch ($action) {
 
         if (isset($_SESSION['carrito'][$productId])) {
             $newQty = $_SESSION['carrito'][$productId]['cantidad'] + $cantidad;
-            if ($newQty > (int)$prod['stock']) {
-                jsonResponse(['success' => false, 'message' => 'No hay suficiente stock disponible.']);
-            }
             $_SESSION['carrito'][$productId]['cantidad'] = $newQty;
         } else {
             $_SESSION['carrito'][$productId] = [
@@ -119,18 +116,8 @@ switch ($action) {
         if ($cantidad <= 0) {
             unset($_SESSION['carrito'][$productId]);
         } else {
-            try {
-                $db   = getDB();
-                $stmt = $db->prepare("SELECT stock FROM productos WHERE id = ? AND activo = 1");
-                $stmt->execute([$productId]);
-                $prod = $stmt->fetch();
-                if ($prod && $cantidad <= (int)$prod['stock']) {
-                    if (isset($_SESSION['carrito'][$productId])) {
-                        $_SESSION['carrito'][$productId]['cantidad'] = $cantidad;
-                    }
-                }
-            } catch (Throwable $e) {
-                error_log('[JVStore Cart] ' . $e->getMessage());
+            if (isset($_SESSION['carrito'][$productId])) {
+                $_SESSION['carrito'][$productId]['cantidad'] = min(999, $cantidad);
             }
         }
 

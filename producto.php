@@ -118,11 +118,13 @@ require_once 'includes/header.php';
                     <?= sanitize($prod['nombre']) ?>
                 </h1>
 
+                <?php $esAses = isAsesoramientoProduct($prod); ?>
+                <?php if (!$esAses): ?>
                 <div class="price-block">
                     <span class="price-main">
                         <?= formatPrice($prod['precio_oferta'] ?? $prod['precio']) ?>
                     </span>
-                    <?php if ($prod['precio_oferta']): ?>
+                    <?php if ($prod['precio_oferta'] && $prod['precio'] > 0): ?>
                         <span class="price-original">
                             <?= formatPrice($prod['precio']) ?>
                         </span>
@@ -131,16 +133,11 @@ require_once 'includes/header.php';
                         </span>
                     <?php endif; ?>
                 </div>
+                <?php endif; ?>
 
                 <p class="product-description">
                     <?= nl2br(sanitize($prod['descripcion'])) ?>
                 </p>
-
-                <div
-                    class="stock-indicator <?= $prod['stock'] > 5 ? 'in-stock' : ($prod['stock'] > 0 ? 'low-stock' : 'no-stock') ?>">
-                    <i class="fas fa-<?= $prod['stock'] > 0 ? 'check-circle' : 'times-circle' ?>"></i>
-                    <?= $prod['stock'] > 5 ? 'En Stock (' . $prod['stock'] . ' disponibles)' : ($prod['stock'] > 0 ? 'Últimas ' . $prod['stock'] . ' unidades' : 'Agotado') ?>
-                </div>
 
                 <?php
                 $dynamicSpecs = [];
@@ -226,13 +223,24 @@ require_once 'includes/header.php';
                     </div>
                 <?php endif; ?>
 
-                <?php if ($prod['stock'] > 0): ?>
+                <?php if ($esAses): ?>
+                    <div class="purchase-actions" style="flex-direction:column;align-items:stretch;gap:10px;">
+                        <a href="<?= getAsesoramientoWhatsAppUrl($prod) ?>" target="_blank" rel="noopener"
+                           class="btn-asesoramiento btn-asesoramiento-lg">
+                            <i class="fab fa-whatsapp"></i> Solicitar asesoramiento
+                        </a>
+                        <p style="font-size:12.5px;color:#64748b;margin:0;text-align:center;">
+                            <i class="fas fa-map-marker-alt" style="color:#0ea5e9;"></i>
+                            Atención personalizada en Riobamba vía WhatsApp Business.
+                        </p>
+                    </div>
+                <?php else: ?>
                     <div class="purchase-actions">
                         <div class="quantity-wrapper">
                             <label>Cantidad:</label>
                             <div class="quantity-selector">
                                 <button type="button" onclick="changeQty(-1)">−</button>
-                                <input type="number" id="quantity" value="1" min="1" max="<?= $prod['stock'] ?>" readonly>
+                                <input type="number" id="quantity" value="1" min="1" max="99" readonly>
                                 <button type="button" onclick="changeQty(1)">+</button>
                             </div>
                         </div>
@@ -283,11 +291,15 @@ require_once 'includes/header.php';
                                     </p>
                                 <?php endif; ?>
                                 <div class="card-footer">
-                                    <span class="price">
-                                        <?= formatPrice($rel['precio_oferta'] ?? $rel['precio']) ?>
-                                    </span>
-                                    <?php if ($rel['stock'] > 0): ?>
-                                        <button class="btn-add-cart" onclick="addToCart(<?= $rel['id'] ?>)"><i
+                                    <?php if (isAsesoramientoProduct($rel)): ?>
+                                        <a href="<?= getAsesoramientoWhatsAppUrl($rel) ?>" target="_blank" rel="noopener" class="btn-asesoramiento">
+                                            <i class="fab fa-whatsapp"></i> Solicitar asesoramiento
+                                        </a>
+                                    <?php else: ?>
+                                        <span class="price">
+                                            <?= formatPrice($rel['precio_oferta'] ?? $rel['precio']) ?>
+                                        </span>
+                                        <button class="btn-add-cart" onclick="addToCart(<?= $rel['id'] ?>)" title="Añadir al carrito"><i
                                                 class="fas fa-cart-plus"></i></button>
                                     <?php endif; ?>
                                 </div>

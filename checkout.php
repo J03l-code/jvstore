@@ -3,18 +3,11 @@
  * JVSTORE - Checkout (Finalizar Compra)
  * Usa el esquema correcto: pedidos con cliente_id, items JSON, created_at
  */
-$pageTitle = 'Finalizar Compra';
+$pageTitle = 'Confirmar Pedido por WhatsApp';
 require_once 'includes/config.php';
 require_once 'includes/db.php';
 require_once 'includes/auth.php';
 require_once 'includes/helpers.php';
-
-// Requiere login para comprar
-if (!isLoggedIn()) {
-    $_SESSION['redirect_after_login'] = BASE_URL . 'checkout.php';
-    setFlash('info', 'Inicia sesión para completar tu compra.');
-    redirect(BASE_URL . 'login.php');
-}
 
 $carrito = $_SESSION['carrito'] ?? [];
 if (empty($carrito)) {
@@ -22,100 +15,98 @@ if (empty($carrito)) {
     redirect(BASE_URL . 'tienda.php');
 }
 
-$user     = getCurrentUser();
+$user     = isLoggedIn() ? getCurrentUser() : null;
 $subtotal = getCartTotal();
 $iva      = $subtotal * (IVA_PORCENTAJE / 100);
-$envio    = 0.00; // El envío se calcula después por WhatsApp
+$envio    = 0.00; // Entrega y pago se coordinan por WhatsApp Business
 $total    = $subtotal + $iva;
 
 // ── Procesar pedido (POST) ────────────────────────────────────────────────────
 $error = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $nombreCli  = $user ? $user['nombre'] : trim($_POST['nombre'] ?? '');
+    $emailCli   = $user ? $user['email']  : trim($_POST['email']  ?? '');
     $direccion  = trim($_POST['direccion'] ?? '');
     $telefono   = trim($_POST['telefono']  ?? '');
     $notas      = trim($_POST['notas']     ?? '');
     $metodoPago = 'whatsapp';
 
-    if (empty($direccion) || empty($telefono)) {
-        $error = 'Por favor completa la dirección y el teléfono.';
+    if (empty($nombreCli) || empty($direccion) || empty($telefono)) {
+        $error = 'Por favor completa tu nombre, teléfono y dirección.';
     } else {
-        $db = getDB();
-        try {
-            $db->beginTransaction();
+        $codigo = 'JV-' . strtoupper(substr(uniqid(), -6));
 
-            // Generar código único del pedido
-            $codigo = 'JV-' . strtoupper(substr(uniqid(), -6));
+        // Si el cliente tiene sesión iniciada, registrar pedido en BD para su historial
+        if ($user) {
+            $db = getDB();
+            try {
+                $db->beginTransaction();
 
-            // Serializar carrito como JSON (guardado en campo items)
-            $itemsJson = json_encode(array_values($carrito));
+                $itemsJson = json_encode(array_values($carrito));
 
-            // Insertar pedido (usuario_id = columna antigua requerida por FK, cliente_id = nueva)
-            $stmt = $db->prepare("
-                INSERT INTO pedidos
-                    (usuario_id, cliente_id, codigo, nombre_cliente, email_cliente, telefono,
-                     direccion, items, subtotal, iva, costo_envio, total,
-                     estado, metodo_pago, notas)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pendiente', ?, ?)
-            ");
-            $stmt->execute([
-                $user['id'],   // usuario_id  (FK legacy)
-                $user['id'],   // cliente_id  (nuevo)
-                $codigo,
-                $user['nombre'],
-                $user['email'],
-                $telefono,
-                $direccion,
-                $itemsJson,
-                $subtotal,
-                $iva,
-                $envio,
-                $total,
-                $metodoPago,
-                $notas,
-            ]);
-            $pedidoId = $db->lastInsertId();
+                $stmt = $db->prepare("
+                    INSERT INTO pedidos
+                        (usuario_id, cliente_id, codigo, nombre_cliente, email_cliente, telefono,
+                         direccion, items, subtotal, iva, costo_envio, total,
+                         estado, metodo_pago, notas)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pendiente', ?, ?)
+                ");
+                $stmt->execute([
+                    $user['id'],
+                    $user['id'],
+                    $codigo,
+                    $nombreCli,
+                    $emailCli,
+                    $telefono,
+                    $direccion,
+                    $itemsJson,
+                    $subtotal,
+                    $iva,
+                    $envio,
+                    $total,
+                    $metodoPago,
+                    $notas,
+                ]);
 
-            // Descontar stock de cada producto
-            foreach ($carrito as $item) {
-                $db->prepare("UPDATE productos SET stock = stock - ? WHERE id = ? AND stock >= ?")
-                   ->execute([$item['cantidad'], $item['id'], $item['cantidad']]);
+                // Descontar stock internamente (sin bloquear si llega a 0)
+                foreach ($carrito as $item) {
+                    $db->prepare("UPDATE productos SET stock = GREATEST(0, stock - ?) WHERE id = ?")
+                       ->execute([$item['cantidad'], $item['id']]);
+                }
+
+                $db->commit();
+            } catch (Throwable $e) {
+                if ($db->inTransaction()) $db->rollBack();
+                error_log('[Checkout] ' . $e->getMessage());
             }
-
-            $db->commit();
-
-            // Vaciar carrito
-            $_SESSION['carrito'] = [];
-            syncCartToDB();
-
-            // ── Mensaje de WhatsApp ─────────────────────────────────────────
-            $waNumber = WHATSAPP_NUMBER;
-            $waText   = "🛒 *Nuevo Pedido #{$codigo}*\n\n";
-            $waText  .= "*Cliente:* {$user['nombre']}\n";
-            $waText  .= "*Teléfono:* {$telefono}\n";
-            $waText  .= "*Dirección:* {$direccion}\n\n";
-            $waText  .= "*Artículos:*\n";
-            foreach ($carrito as $item) {
-                $sub     = formatPrice($item['precio'] * $item['cantidad']);
-                $waText .= "  - {$item['nombre']} ×{$item['cantidad']}: {$sub}\n";
-            }
-            $waText .= "\n";
-            $waText .= "Subtotal: " . formatPrice($subtotal) . "\n";
-            $waText .= "IVA (" . IVA_PORCENTAJE . "%): " . formatPrice($iva) . "\n";
-            $waText .= "*Total (sin envío): " . formatPrice($total) . "*\n";
-            $waText .= "*(El costo de envío será coordinado por este medio)*\n\n";
-            if ($notas) $waText .= "Notas: {$notas}\n";
-            $waText .= "¿Me podrían confirmar mi pedido?";
-
-            $waUrl = "https://api.whatsapp.com/send?phone={$waNumber}&text=" . rawurlencode($waText);
-
-            setFlash('success', "¡Pedido #{$codigo} realizado con éxito! Serás redirigido a WhatsApp.");
-            redirect($waUrl);
-
-        } catch (Throwable $e) {
-            $db->rollBack();
-            error_log('[Checkout] ' . $e->getMessage());
-            $error = 'Error de BD: ' . $e->getMessage();
         }
+
+        // Vaciar carrito
+        $_SESSION['carrito'] = [];
+        syncCartToDB();
+
+        // ── Mensaje de WhatsApp Business ─────────────────────────────────────
+        $waNumber = preg_replace('/[^0-9]/', '', (string)getSiteConfig('whatsapp', WHATSAPP_NUMBER));
+        $waText   = "🛒 *Nuevo Pedido #{$codigo} — JVN Soluciones*\n\n";
+        $waText  .= "*Cliente:* {$nombreCli}\n";
+        $waText  .= "*Teléfono:* {$telefono}\n";
+        $waText  .= "*Dirección / Sector:* {$direccion}\n\n";
+        $waText  .= "*Detalle del pedido:*\n";
+        foreach ($carrito as $item) {
+            $sub     = formatPrice($item['precio'] * $item['cantidad']);
+            $waText .= "  - {$item['nombre']} ×{$item['cantidad']}: {$sub}\n";
+        }
+        $waText .= "\n";
+        $waText .= "Subtotal: " . formatPrice($subtotal) . "\n";
+        $waText .= "IVA (" . IVA_PORCENTAJE . "%): " . formatPrice($iva) . "\n";
+        $waText .= "*Total estimado: " . formatPrice($total) . "*\n";
+        if ($notas) $waText .= "Notas: {$notas}\n";
+        $waText .= "\nHola, envío mi pedido para confirmar disponibilidad, entrega y forma de pago.";
+
+        $waUrl = "https://api.whatsapp.com/send?phone={$waNumber}&text=" . rawurlencode($waText);
+
+        setFlash('success', "¡Pedido #{$codigo} listo! Te estamos conectando con WhatsApp Business.");
+        redirect($waUrl);
     }
 }
 
@@ -285,13 +276,13 @@ require_once 'includes/header.php';
 <section class="page-header"
     style="background:linear-gradient(rgba(10,25,47,0.88),rgba(10,25,47,0.92)),url('<?= getHeaderImage() ?>');background-size:cover;background-position:center">
     <div class="container" style="position:relative;z-index:2">
-        <h1 style="color:#fff;font-weight:800;font-size:2.2rem">Finalizar Compra</h1>
+        <h1 style="color:#fff;font-weight:800;font-size:2.2rem">Confirmar Pedido por WhatsApp</h1>
         <div class="breadcrumb" style="background:rgba(0,0,0,0.4);padding:5px 16px;border-radius:20px;display:inline-flex;gap:6px">
             <a href="<?= BASE_URL ?>" style="color:#fff;text-decoration:none">Inicio</a>
             <span style="color:#fff">/</span>
             <a href="<?= BASE_URL ?>carrito.php" style="color:#fff;text-decoration:none">Carrito</a>
             <span style="color:#fff">/</span>
-            <span style="color:#0ea5e9">Checkout</span>
+            <span style="color:#0ea5e9">Pedido</span>
         </div>
     </div>
 </section>
@@ -312,45 +303,53 @@ require_once 'includes/header.php';
                 <h2><i class="fas fa-user"></i> Datos del Cliente</h2>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
                     <div class="cf-group">
-                        <label>Nombre</label>
+                        <label>Nombre <span style="color:#ef4444">*</span></label>
+                        <?php if ($user): ?>
                         <input type="text" value="<?= sanitize($user['nombre']) ?>" readonly>
+                        <?php else: ?>
+                        <input type="text" name="nombre" required placeholder="Tu nombre completo" value="<?= sanitize($_POST['nombre'] ?? '') ?>">
+                        <?php endif; ?>
                     </div>
                     <div class="cf-group">
-                        <label>Email</label>
+                        <label>Email <span style="color:#9ca3af"><?= $user ? '' : '(opcional)' ?></span></label>
+                        <?php if ($user): ?>
                         <input type="email" value="<?= sanitize($user['email']) ?>" readonly>
+                        <?php else: ?>
+                        <input type="email" name="email" placeholder="tu@email.com" value="<?= sanitize($_POST['email'] ?? '') ?>">
+                        <?php endif; ?>
                     </div>
                 </div>
             </div>
 
-            <!-- Datos de envío -->
+            <!-- Datos de entrega -->
             <div class="checkout-form-card" style="margin-bottom:1.5rem">
-                <h2><i class="fas fa-map-marker-alt"></i> Datos de Envío</h2>
+                <h2><i class="fas fa-map-marker-alt"></i> Datos para Coordinar Entrega en Riobamba</h2>
                 <div class="cf-group">
-                    <label for="telefono">Teléfono de Contacto <span style="color:#ef4444">*</span></label>
+                    <label for="telefono">Teléfono / WhatsApp <span style="color:#ef4444">*</span></label>
                     <input type="tel" id="telefono" name="telefono" required
                            placeholder="+593 99 000 0000"
                            value="<?= sanitize($_POST['telefono'] ?? '') ?>">
                 </div>
                 <div class="cf-group">
-                    <label for="direccion">Dirección de Envío <span style="color:#ef4444">*</span></label>
+                    <label for="direccion">Dirección / Sector <span style="color:#ef4444">*</span></label>
                     <textarea id="direccion" name="direccion" required
-                              placeholder="Calle principal, número, sector, ciudad, provincia..."><?= sanitize($_POST['direccion'] ?? '') ?></textarea>
+                              placeholder="Calle principal, sector, referencia en Riobamba..."><?= sanitize($_POST['direccion'] ?? '') ?></textarea>
                 </div>
                 <div class="cf-group">
                     <label for="notas">Notas adicionales <span style="color:#9ca3af">(opcional)</span></label>
                     <textarea id="notas" name="notas" rows="2"
-                              placeholder="Instrucciones de entrega, referencias, etc."><?= sanitize($_POST['notas'] ?? '') ?></textarea>
+                              placeholder="Horario preferido, referencias, etc."><?= sanitize($_POST['notas'] ?? '') ?></textarea>
                 </div>
             </div>
 
             <div class="checkout-form-card">
-                <button type="submit" class="btn-confirm">
+                <button type="submit" class="btn-confirm" style="background:linear-gradient(135deg,#25D366,#1ebe5d);">
                     <i class="fab fa-whatsapp"></i>
-                    Confirmar Pedido y Enviar a WhatsApp
+                    Enviar Pedido a WhatsApp Business
                 </button>
-                <p style="text-align:center;font-size:12px;color:#9ca3af;margin-top:10px">
-                    <i class="fas fa-truck" style="color:#10b981"></i>
-                    El pago y envío se coordinarán por WhatsApp
+                <p style="text-align:center;font-size:12px;color:#64748b;margin-top:10px">
+                    <i class="fas fa-comments" style="color:#25D366"></i>
+                    Sin pagos en línea — confirmamos disponibilidad, entrega y pago por WhatsApp Business.
                 </p>
             </div>
         </form>

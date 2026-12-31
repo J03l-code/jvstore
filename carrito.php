@@ -4,8 +4,7 @@ require_once 'includes/header.php';
 $carrito = $_SESSION['carrito'] ?? [];
 $subtotal = getCartTotal();
 $iva = $subtotal * (IVA_PORCENTAJE / 100);
-$envio = $subtotal > 0 ? COSTO_ENVIO : 0;
-$total = $subtotal + $iva + $envio;
+$total = $subtotal + $iva;
 ?>
 
 <section class="page-header"
@@ -96,16 +95,15 @@ $total = $subtotal + $iva + $envio;
                             </span><span>
                                 <?= formatPrice($iva) ?>
                             </span></div>
-                        <div class="summary-row"><span>Envío</span><span>
-                                <?= formatPrice($envio) ?>
-                            </span></div>
-                        <div class="summary-total"><span>Total</span><span>
+                        <div class="summary-row"><span>Entrega / Pago</span><span style="font-size:12px;color:var(--gris-medio);">Por coordinar en WhatsApp</span></div>
+                        <div class="summary-total"><span>Total estimado</span><span>
                                 <?= formatPrice($total) ?>
                             </span></div>
-                        <a href="<?= BASE_URL ?>checkout.php" class="btn btn-primary btn-block btn-lg mt-3"><i
-                                class="fas fa-lock"></i> Proceder al Pago</a>
+                        <a href="<?= BASE_URL ?>checkout.php" class="btn btn-primary btn-block btn-lg mt-3" style="background:#25D366;border-color:#25D366;"><i
+                                class="fab fa-whatsapp"></i> Enviar Pedido por WhatsApp</a>
+                        <p style="font-size:12px;color:var(--gris-medio);text-align:center;margin-top:8px;">Sin pagos en línea. Confirmamos disponibilidad, entrega y pago por WhatsApp Business.</p>
                         <a href="<?= BASE_URL ?>tienda.php" class="btn btn-outline btn-block btn-sm mt-2">Seguir
-                            Comprando</a>
+                            Viendo Productos</a>
                     </div>
                 </div>
             </div>

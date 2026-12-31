@@ -117,6 +117,22 @@ function getDB()
                 // Asegurar nombre del sitio (y migrar si aún dice JVN store)
                 $pdo->exec("INSERT IGNORE INTO `configuracion` (`clave`, `valor`) VALUES ('site_name', 'JVN Soluciones')");
                 $pdo->exec("UPDATE `configuracion` SET `valor` = 'JVN Soluciones' WHERE `clave` = 'site_name' AND `valor` = 'JVN store'");
+
+                // 5. Columna modalidad en productos (pedido vs asesoramiento)
+                $colMod = $pdo->query("SHOW COLUMNS FROM `productos` LIKE 'modalidad'")->fetch();
+                if (!$colMod) {
+                    $pdo->exec("ALTER TABLE `productos` ADD COLUMN `modalidad` ENUM('pedido','asesoramiento') NOT NULL DEFAULT 'pedido' AFTER `activo`");
+                    // Clasificar automáticamente productos REITAL y PSA como Modalidad A (asesoramiento)
+                    $pdo->exec("UPDATE `productos` p
+                        LEFT JOIN `categorias` c ON p.categoria_id = c.id
+                        SET p.modalidad = 'asesoramiento'
+                        WHERE UPPER(COALESCE(p.marca, '')) LIKE '%REITAL%'
+                           OR UPPER(COALESCE(p.marca, '')) LIKE '%PSA%'
+                           OR UPPER(COALESCE(p.nombre, '')) LIKE '%REITAL%'
+                           OR UPPER(COALESCE(p.nombre, '')) LIKE '%PSA%'
+                           OR UPPER(COALESCE(c.nombre, '')) LIKE '%REITAL%'
+                           OR UPPER(COALESCE(c.nombre, '')) LIKE '%PSA%'");
+                }
             } catch (Throwable $t) {
                 error_log("Auto-migración DB fallida: " . $t->getMessage());
             }

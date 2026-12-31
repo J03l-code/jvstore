@@ -35,12 +35,12 @@ $nuevos = $db->query("
   ORDER BY p.created_at DESC LIMIT 4
 ")->fetchAll();
 
-// Productos en oferta (para banners laterales)
+// Productos en oferta (para banners laterales — solo Modalidad B con precio)
 $ofertas = $db->query("
   SELECT p.*, c.nombre AS cat_nombre
   FROM productos p
   LEFT JOIN categorias c ON p.categoria_id = c.id
-  WHERE p.activo=1 AND p.precio_oferta IS NOT NULL
+  WHERE p.activo=1 AND p.precio_oferta IS NOT NULL AND COALESCE(p.modalidad, 'pedido') != 'asesoramiento'
   ORDER BY RAND() LIMIT 2
 ")->fetchAll();
 
@@ -80,15 +80,15 @@ $siteName = getSiteConfig('site_name', SITE_NAME);
     <div class="jv-hero-overlay"></div>
     <div class="jv-hero-content">
       <?php if(!empty($banners)): $b=$banners[0]; ?>
-      <h1><?= sanitize($b['titulo'] ?? 'Tu Tienda Online de Confianza') ?></h1>
-      <p><?= sanitize($b['subtitulo'] ?? 'Productos y servicios de calidad con entrega a todo el país') ?></p>
+      <h1><?= sanitize($b['titulo'] ?? 'JVN Soluciones') ?></h1>
+      <p><?= sanitize($b['subtitulo'] ?? 'Productos y servicios profesionales con atención personalizada en Riobamba') ?></p>
       <div class="jv-hero-btns">
         <a href="<?= BASE_URL ?>tienda.php" class="btn-primary"><i class="fas fa-store"></i> Ver Productos</a>
         <a href="<?= BASE_URL ?>servicios.php" class="btn-outline"><i class="fas fa-cogs"></i> Ver Servicios</a>
       </div>
       <?php else: ?>
-      <h1>Tu Tienda Online de <em>Confianza</em></h1>
-      <p>Productos de calidad y servicios profesionales con entrega a todo el país.</p>
+      <h1>Catálogo Comercial y <em>Soluciones</em></h1>
+      <p>Productos de calidad y servicios profesionales con atención personalizada en Riobamba.</p>
       <div class="jv-hero-btns">
         <a href="<?= BASE_URL ?>tienda.php" class="btn-primary"><i class="fas fa-store"></i> Ver Productos</a>
         <a href="<?= BASE_URL ?>servicios.php" class="btn-outline"><i class="fas fa-cogs"></i> Ver Servicios</a>
@@ -175,8 +175,8 @@ $siteName = getSiteConfig('site_name', SITE_NAME);
       <div style="font-size:12px;color:var(--silver);text-transform:uppercase;letter-spacing:1px">Garantizado</div>
     </div>
     <div style="padding:10px;">
-      <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:1.6rem;font-weight:900;color:var(--gold)">24/7</div>
-      <div style="font-size:12px;color:var(--silver);text-transform:uppercase;letter-spacing:1px">Soporte</div>
+      <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:1.35rem;font-weight:900;color:var(--gold)">Riobamba</div>
+      <div style="font-size:12px;color:var(--silver);text-transform:uppercase;letter-spacing:1px">Atención Personalizada</div>
     </div>
   </div>
 </div>
@@ -230,16 +230,14 @@ $siteName = getSiteConfig('site_name', SITE_NAME);
     <a href="<?= BASE_URL ?>tienda.php?destacado=1">Ver todos <i class="fas fa-arrow-right"></i></a>
   </div>
   <div class="jv-products-grid">
-    <?php foreach($destacados as $p): ?>
+    <?php foreach($destacados as $p): $esAses = isAsesoramientoProduct($p); ?>
     <div class="jv-card">
       <a href="<?= BASE_URL ?>producto.php?id=<?= $p['id'] ?>">
         <div class="jv-card-img">
           <img src="<?= getProductImage($p['imagen_url']) ?>" alt="<?= sanitize($p['nombre']) ?>" loading="lazy">
-          <?php if($p['precio_oferta']): $pct=round(100-($p['precio_oferta']/$p['precio']*100)); ?>
+          <?php if(!$esAses && $p['precio_oferta'] && $p['precio'] > 0): $pct=round(100-($p['precio_oferta']/$p['precio']*100)); ?>
           <span class="jv-badge sale">-<?=$pct?>%</span><?php endif; ?>
-          <?php if($p['nuevo']): ?><span class="jv-badge new" style="top:<?= $p['precio_oferta']?'34':'10' ?>px">NUEVO</span><?php endif; ?>
-          <?php if($p['stock']<=0): ?><span class="jv-badge out">Agotado</span><?php endif; ?>
-          <span class="jv-card-stock"><?= $p['stock']>5?'En stock':($p['stock']>0?'Últimas '.$p['stock']:'Sin stock') ?></span>
+          <?php if($p['nuevo']): ?><span class="jv-badge new" style="top:<?= (!$esAses && $p['precio_oferta'])?'34':'10' ?>px">NUEVO</span><?php endif; ?>
         </div>
       </a>
       <div class="jv-card-body">
@@ -253,11 +251,15 @@ $siteName = getSiteConfig('site_name', SITE_NAME);
           </p>
         <?php endif; ?>
         <div class="jv-card-footer">
+          <?php if($esAses): ?>
+          <a href="<?= getAsesoramientoWhatsAppUrl($p, $whatsapp) ?>" target="_blank" rel="noopener" class="btn-asesoramiento">
+            <i class="fab fa-whatsapp"></i> Solicitar asesoramiento
+          </a>
+          <?php else: ?>
           <div class="jv-price-wrap">
             <span class="jv-price"><?= formatPrice($p['precio_oferta']??$p['precio']) ?></span>
             <?php if($p['precio_oferta']): ?><span class="jv-price-old"><?= formatPrice($p['precio']) ?></span><?php endif; ?>
           </div>
-          <?php if($p['stock']>0): ?>
           <button class="btn-cart" onclick="addToCart(<?= $p['id'] ?>)" title="Agregar al carrito">
             <i class="fas fa-cart-plus"></i>
           </button>
@@ -334,7 +336,7 @@ $siteName = getSiteConfig('site_name', SITE_NAME);
     <a href="<?= BASE_URL ?>tienda.php?nuevo=1">Ver todos <i class="fas fa-arrow-right"></i></a>
   </div>
   <div class="jv-products-grid">
-    <?php foreach($nuevos as $p): ?>
+    <?php foreach($nuevos as $p): $esAses = isAsesoramientoProduct($p); ?>
     <div class="jv-card">
       <a href="<?= BASE_URL ?>producto.php?id=<?= $p['id'] ?>">
         <div class="jv-card-img">
@@ -351,9 +353,13 @@ $siteName = getSiteConfig('site_name', SITE_NAME);
           </p>
         <?php endif; ?>
         <div class="jv-card-footer">
+          <?php if($esAses): ?>
+          <a href="<?= getAsesoramientoWhatsAppUrl($p, $whatsapp) ?>" target="_blank" rel="noopener" class="btn-asesoramiento">
+            <i class="fab fa-whatsapp"></i> Solicitar asesoramiento
+          </a>
+          <?php else: ?>
           <span class="jv-price"><?= formatPrice($p['precio_oferta']??$p['precio']) ?></span>
-          <?php if($p['stock']>0): ?>
-          <button class="btn-cart" onclick="addToCart(<?= $p['id'] ?>)"><i class="fas fa-cart-plus"></i></button>
+          <button class="btn-cart" onclick="addToCart(<?= $p['id'] ?>)" title="Agregar al carrito"><i class="fas fa-cart-plus"></i></button>
           <?php endif; ?>
         </div>
       </div>
@@ -417,6 +423,5 @@ $siteName = getSiteConfig('site_name', SITE_NAME);
 </section>
 
 <?php
-$extraScripts = ['cart.js'];
 require_once 'includes/footer.php';
 ?>

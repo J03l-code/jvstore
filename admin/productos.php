@@ -126,6 +126,7 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'){
       'destacado'         => isset($_POST['destacado']) ? 1 : 0,
       'nuevo'             => isset($_POST['nuevo']) ? 1 : 0,
       'activo'            => isset($_POST['activo']) ? 1 : 0,
+      'modalidad'         => in_array($_POST['modalidad'] ?? '', ['pedido', 'asesoramiento']) ? $_POST['modalidad'] : 'pedido',
       'atributos'         => $atributosJson,
       'galeria'           => $galeriaJson,
     ];
@@ -234,15 +235,23 @@ $categorias = $db->query("SELECT * FROM categorias WHERE activo=1 ORDER BY nombr
         <input type="text" name="sku" class="form-control" value="<?= sanitize($editProd['sku']??'') ?>" placeholder="PROD-001">
       </div>
       <div class="form-group">
-        <label class="form-label">Precio Regular *</label>
-        <input type="number" name="precio" step="0.01" min="0" class="form-control" value="<?= $editProd['precio']??'' ?>" required>
+        <label class="form-label">Modalidad de Comercialización *</label>
+        <select name="modalidad" class="form-control">
+          <option value="pedido" <?= ($editProd['modalidad']??'pedido')==='pedido'?'selected':'' ?>>Modalidad B: Compra mediante pedido (Precio + Carrito → WhatsApp)</option>
+          <option value="asesoramiento" <?= ($editProd['modalidad']??'')==='asesoramiento'?'selected':'' ?>>Modalidad A: Solicitar asesoramiento (Sin precio, sin carrito → WhatsApp)</option>
+        </select>
+        <small style="color:#64748b;font-size:11px">REITAL / PSA → Asesoramiento · QUIMELUB / URSA → Compra mediante pedido</small>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Precio Regular</label>
+        <input type="number" name="precio" step="0.01" min="0" class="form-control" value="<?= $editProd['precio']??0 ?>" placeholder="0.00 (no se muestra en Modalidad A)">
       </div>
       <div class="form-group">
         <label class="form-label">Precio de Oferta (opcional)</label>
         <input type="number" name="precio_oferta" step="0.01" min="0" class="form-control" value="<?= $editProd['precio_oferta']??'' ?>" placeholder="Dejar vacío si no tiene oferta">
       </div>
       <div class="form-group">
-        <label class="form-label">Stock</label>
+        <label class="form-label">Stock (solo control interno)</label>
         <input type="number" name="stock" min="0" class="form-control" value="<?= $editProd['stock']??0 ?>">
       </div>
       <div class="form-group">
@@ -498,8 +507,13 @@ $categorias = $db->query("SELECT * FROM categorias WHERE activo=1 ORDER BY nombr
       </td>
       <td><?= sanitize($p['cat_nombre']??'—') ?></td>
       <td>
-        <strong><?= formatPrice($p['precio']) ?></strong>
-        <?php if($p['precio_oferta']): ?><br><span class="badge badge-danger"><?= formatPrice($p['precio_oferta']) ?></span><?php endif; ?>
+        <?php if(($p['modalidad']??'pedido')==='asesoramiento'): ?>
+          <span class="badge badge-info" style="background:#dcfce7;color:#15803d"><i class="fab fa-whatsapp"></i> Asesoramiento</span>
+        <?php else: ?>
+          <strong><?= formatPrice($p['precio']) ?></strong>
+          <?php if($p['precio_oferta']): ?><br><span class="badge badge-danger"><?= formatPrice($p['precio_oferta']) ?></span><?php endif; ?>
+          <br><span style="font-size:10px;color:#64748b">Pedido</span>
+        <?php endif; ?>
       </td>
       <td><span class="badge badge-<?= $p['stock']<=0?'danger':($p['stock']<=5?'warning':'success') ?>"><?= $p['stock'] ?></span></td>
       <td>

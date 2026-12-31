@@ -12,6 +12,26 @@ function formatPrice($price)
 }
 
 /**
+ * Determina si un producto es Modalidad A (Solicitar asesoramiento: sin precio, sin carrito)
+ */
+function isAsesoramientoProduct($prod): bool
+{
+    return is_array($prod) && (($prod['modalidad'] ?? 'pedido') === 'asesoramiento');
+}
+
+/**
+ * Genera enlace de WhatsApp Business para solicitar asesoramiento de un producto
+ */
+function getAsesoramientoWhatsAppUrl($prod, $whatsapp = null): string
+{
+    $wa = $whatsapp ?: getSiteConfig('whatsapp', WHATSAPP_NUMBER);
+    $waClean = preg_replace('/[^0-9]/', '', (string)$wa);
+    $nombre = trim((string)($prod['nombre'] ?? 'este producto'));
+    $msg = "Hola, me gustaría solicitar asesoramiento sobre el producto: {$nombre}";
+    return 'https://wa.me/' . $waClean . '?text=' . rawurlencode($msg);
+}
+
+/**
  * Sanitiza entrada de usuario
  */
 function sanitize($data)
