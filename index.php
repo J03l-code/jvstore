@@ -35,14 +35,38 @@ $nuevos = $db->query("
   ORDER BY p.created_at DESC LIMIT 4
 ")->fetchAll();
 
-// Productos en oferta (para banners laterales — solo Modalidad B con precio)
-$ofertas = $db->query("
+// Productos para los 2 cuadros laterales junto al banner principal (con carrusel si hay 3+)
+$bannerLateral = $db->query("
   SELECT p.*, c.nombre AS cat_nombre
   FROM productos p
   LEFT JOIN categorias c ON p.categoria_id = c.id
-  WHERE p.activo=1 AND p.precio_oferta IS NOT NULL AND COALESCE(p.modalidad, 'pedido') != 'asesoramiento'
-  ORDER BY RAND() LIMIT 2
+  WHERE p.activo=1 AND p.en_banner_lateral=1
+  ORDER BY p.updated_at DESC, p.id DESC LIMIT 12
 ")->fetchAll();
+
+if (empty($bannerLateral)) {
+    $bannerLateral = $db->query("
+      SELECT p.*, c.nombre AS cat_nombre
+      FROM productos p
+      LEFT JOIN categorias c ON p.categoria_id = c.id
+      WHERE p.activo=1 AND p.destacado=1
+      ORDER BY p.updated_at DESC, p.id DESC LIMIT 8
+    ")->fetchAll();
+}
+if (empty($bannerLateral)) {
+    $bannerLateral = $db->query("
+      SELECT p.*, c.nombre AS cat_nombre
+      FROM productos p
+      LEFT JOIN categorias c ON p.categoria_id = c.id
+      WHERE p.activo=1
+      ORDER BY p.created_at DESC LIMIT 4
+    ")->fetchAll();
+}
+
+$mostrarBotonesHero = getSiteConfig('mostrar_botones_hero', '0') === '1';
+$mostrarBarraStats  = getSiteConfig('mostrar_barra_stats', '0') === '1';
+$mostrarServicios   = getSiteConfig('mostrar_servicios', '1') === '1';
+$mostrarProductos   = getSiteConfig('mostrar_productos', '1') === '1';
 
 // Categorías de productos
 $productCats = $db->query("SELECT * FROM categorias WHERE activo=1 AND tipo IN ('producto','ambos') ORDER BY orden,id LIMIT 12")->fetchAll();
@@ -82,17 +106,21 @@ $siteName = getSiteConfig('site_name', SITE_NAME);
       <?php if(!empty($banners)): $b=$banners[0]; ?>
       <h1><?= sanitize($b['titulo'] ?? 'JVN Soluciones') ?></h1>
       <p><?= sanitize($b['subtitulo'] ?? 'Productos y servicios profesionales con atención personalizada en Riobamba') ?></p>
+      <?php if($mostrarBotonesHero): ?>
       <div class="jv-hero-btns">
         <a href="<?= BASE_URL ?>tienda.php" class="btn-primary"><i class="fas fa-store"></i> Ver Productos</a>
         <a href="<?= BASE_URL ?>servicios.php" class="btn-outline"><i class="fas fa-cogs"></i> Ver Servicios</a>
       </div>
+      <?php endif; ?>
       <?php else: ?>
       <h1>Catálogo Comercial y <em>Soluciones</em></h1>
       <p>Productos de calidad y servicios profesionales con atención personalizada en Riobamba.</p>
+      <?php if($mostrarBotonesHero): ?>
       <div class="jv-hero-btns">
         <a href="<?= BASE_URL ?>tienda.php" class="btn-primary"><i class="fas fa-store"></i> Ver Productos</a>
         <a href="<?= BASE_URL ?>servicios.php" class="btn-outline"><i class="fas fa-cogs"></i> Ver Servicios</a>
       </div>
+      <?php endif; ?>
       <?php endif; ?>
       <div class="jv-hero-dots" id="heroDots">
         <?php $count=max(1,count($banners)); for($i=0;$i<$count;$i++): ?>
@@ -102,30 +130,47 @@ $siteName = getSiteConfig('site_name', SITE_NAME);
     </div>
   </div>
 
-  <!-- Banners laterales (ofertas) -->
-  <div class="jv-hero-side">
-    <?php if(!empty($ofertas)): foreach($ofertas as $o): ?>
-    <a href="<?= BASE_URL ?>producto.php?id=<?= $o['id'] ?>" class="jv-hero-card">
-      <img src="<?= getProductImage($o['imagen_url']) ?>" alt="<?= sanitize($o['nombre']) ?>">
+  <!-- Banners laterales (productos destacados en carrusel) -->
+  <div class="jv-hero-side" id="heroSideCarousel" data-total="<?= count($bannerLateral) ?>">
+    <?php if(!empty($bannerLateral)):
+      foreach($bannerLateral as $idx => $item):
+        $esAsesItem = isAsesoramientoProduct($item);
+        $tagText = $esAsesItem ? 'ASESORÍA' : (!empty($item['precio_oferta']) ? 'OFERTA' : 'DESTACADO');
+        $isInitialVisible = $idx < 2;
+    ?>
+    <a href="<?= BASE_URL ?>producto.php?id=<?= $item['id'] ?>"
+       class="jv-hero-card<?= $isInitialVisible ? ' side-visible' : ' side-hidden' ?>"
+       data-side-idx="<?= $idx ?>">
+      <img src="<?= getProductImage($item['imagen_url']) ?>" alt="<?= sanitize($item['nombre']) ?>">
+      <div class="jv-hero-card-overlay"></div>
       <div class="jv-hero-card-body">
-        <div class="tag">OFERTA</div>
-        <h3><?= sanitize($o['nombre']) ?></h3>
-        <div class="price"><?= formatPrice($o['precio_oferta']) ?> <s style="font-size:11px;opacity:.7"><?= formatPrice($o['precio']) ?></s></div>
+        <div class="tag<?= $esAsesItem ? ' tag-wa' : '' ?>"><?= $tagText ?></div>
+        <h3><?= sanitize($item['nombre']) ?></h3>
+        <?php if($esAsesItem): ?>
+        <div class="side-wa-pill"><i class="fab fa-whatsapp"></i> Solicitar asesoramiento</div>
+        <?php else: ?>
+        <div class="price">
+          <?= formatPrice($item['precio_oferta'] ?: $item['precio']) ?>
+          <?php if(!empty($item['precio_oferta'])): ?>
+          <s style="font-size:11px;opacity:.75;margin-left:4px"><?= formatPrice($item['precio']) ?></s>
+          <?php endif; ?>
+        </div>
+        <?php endif; ?>
       </div>
     </a>
-    <?php endforeach; else: ?>
-    <a href="<?= BASE_URL ?>tienda.php" class="jv-hero-card"
+    <?php endforeach; ?>
+    <?php if(count($bannerLateral) > 2): ?>
+    <div class="jv-side-controls" aria-label="Cambiar destacados">
+      <button type="button" onclick="jvSideStep(-1)" title="Anterior"><i class="fas fa-chevron-up"></i></button>
+      <button type="button" onclick="jvSideStep(1)" title="Siguiente"><i class="fas fa-chevron-down"></i></button>
+    </div>
+    <?php endif; ?>
+    <?php else: ?>
+    <a href="<?= BASE_URL ?>tienda.php" class="jv-hero-card side-visible"
        style="background:linear-gradient(135deg,var(--navy),var(--navy-mid));">
       <div class="jv-hero-card-body" style="justify-content:center;text-align:center;">
-        <div class="tag">TIENDA</div>
+        <div class="tag">CATÁLOGO</div>
         <h3>Ver todos los productos</h3>
-      </div>
-    </a>
-    <a href="<?= BASE_URL ?>servicios.php" class="jv-hero-card"
-       style="background:linear-gradient(135deg,var(--navy-mid),#3a5f9e);">
-      <div class="jv-hero-card-body" style="justify-content:center;text-align:center;">
-        <div class="tag">SERVICIOS</div>
-        <h3>Servicios profesionales</h3>
       </div>
     </a>
     <?php endif; ?>
@@ -159,7 +204,8 @@ $siteName = getSiteConfig('site_name', SITE_NAME);
 </div>
 <?php endif; ?>
 
-<!-- STATS -->
+<!-- STATS (opcional desde Configuración) -->
+<?php if($mostrarBarraStats): ?>
 <div style="background:var(--navy);padding:20px 0;">
   <div class="container jv-stats-grid">
     <div style="padding:10px;border-right:1px solid rgba(255,255,255,.1)">
@@ -171,8 +217,8 @@ $siteName = getSiteConfig('site_name', SITE_NAME);
       <div style="font-size:12px;color:var(--silver);text-transform:uppercase;letter-spacing:1px">Categorías</div>
     </div>
     <div style="padding:10px;border-right:1px solid rgba(255,255,255,.1)">
-      <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:1.6rem;font-weight:900;color:var(--gold)">100%</div>
-      <div style="font-size:12px;color:var(--silver);text-transform:uppercase;letter-spacing:1px">Garantizado</div>
+      <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:1.35rem;font-weight:900;color:var(--gold)">Directa</div>
+      <div style="font-size:12px;color:var(--silver);text-transform:uppercase;letter-spacing:1px">Asesoría Comercial</div>
     </div>
     <div style="padding:10px;">
       <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:1.35rem;font-weight:900;color:var(--gold)">Riobamba</div>
@@ -180,6 +226,7 @@ $siteName = getSiteConfig('site_name', SITE_NAME);
     </div>
   </div>
 </div>
+<?php endif; ?>
 
 <!-- CATEGORÍAS DE PRODUCTOS -->
 <?php if(!empty($productCats)): ?>
@@ -421,6 +468,49 @@ $siteName = getSiteConfig('site_name', SITE_NAME);
   </div>
 </div>
 </section>
+
+<script>
+(function(){
+  const wrap = document.getElementById('heroSideCarousel');
+  if (!wrap) return;
+  const cards = Array.from(wrap.querySelectorAll('.jv-hero-card[data-side-idx]'));
+  if (cards.length <= 2) return;
+  let offset = 0;
+  let timer = null;
+
+  function renderSide() {
+    const first = offset % cards.length;
+    const second = (offset + 1) % cards.length;
+    cards.forEach((c, i) => {
+      if (i === first || i === second) {
+        c.classList.remove('side-hidden');
+        c.classList.add('side-visible');
+        c.style.order = (i === first) ? '1' : '2';
+      } else {
+        c.classList.remove('side-visible');
+        c.classList.add('side-hidden');
+        c.style.order = '9';
+      }
+    });
+  }
+
+  window.jvSideStep = function(delta) {
+    offset = (offset + delta + cards.length) % cards.length;
+    renderSide();
+  };
+
+  function startAuto() {
+    if (timer) clearInterval(timer);
+    timer = setInterval(() => window.jvSideStep(1), 4500);
+  }
+
+  wrap.addEventListener('mouseenter', () => { if (timer) clearInterval(timer); });
+  wrap.addEventListener('mouseleave', startAuto);
+
+  renderSide();
+  startAuto();
+})();
+</script>
 
 <?php
 require_once 'includes/footer.php';

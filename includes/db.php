@@ -133,6 +133,16 @@ function getDB()
                            OR UPPER(COALESCE(c.nombre, '')) LIKE '%REITAL%'
                            OR UPPER(COALESCE(c.nombre, '')) LIKE '%PSA%'");
                 }
+
+                // 6. Columna en_banner_lateral en productos (cuadritos junto al banner principal)
+                $colBannerLat = $pdo->query("SHOW COLUMNS FROM `productos` LIKE 'en_banner_lateral'")->fetch();
+                if (!$colBannerLat) {
+                    $pdo->exec("ALTER TABLE `productos` ADD COLUMN `en_banner_lateral` TINYINT(1) NOT NULL DEFAULT 0 AFTER `destacado`");
+                }
+
+                // 7. Opciones de visibilidad en inicio (apagadas por defecto)
+                $pdo->exec("INSERT IGNORE INTO `configuracion` (`clave`, `valor`, `grupo`) VALUES ('mostrar_botones_hero', '0', 'home')");
+                $pdo->exec("INSERT IGNORE INTO `configuracion` (`clave`, `valor`, `grupo`) VALUES ('mostrar_barra_stats', '0', 'home')");
             } catch (Throwable $t) {
                 error_log("Auto-migración DB fallida: " . $t->getMessage());
             }

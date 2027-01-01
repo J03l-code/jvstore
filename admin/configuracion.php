@@ -11,11 +11,16 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'){
     'site_name','site_description','whatsapp','email_contacto',
     'facebook','instagram','tiktok',
     'iva_porcentaje','costo_envio','envio_gratis_desde','moneda',
-    'hero_badge_texto','mostrar_servicios','mostrar_productos'
+    'hero_badge_texto'
   ];
   foreach($configs as $key){
     $val = trim($_POST[$key] ?? '');
     $db->prepare("INSERT INTO configuracion (clave,valor) VALUES (?,?) ON DUPLICATE KEY UPDATE valor=?")->execute([$key,$val,$val]);
+  }
+  $toggles = ['mostrar_servicios','mostrar_productos','mostrar_botones_hero','mostrar_barra_stats'];
+  foreach($toggles as $tKey){
+    $tVal = isset($_POST[$tKey]) ? '1' : '0';
+    $db->prepare("INSERT INTO configuracion (clave,valor) VALUES (?,?) ON DUPLICATE KEY UPDATE valor=?")->execute([$tKey,$tVal,$tVal]);
   }
   setFlash('success','Configuración guardada correctamente');
   redirect(BASE_URL.'admin/configuracion.php');
@@ -26,13 +31,13 @@ $config = $db->query("SELECT clave,valor FROM configuracion")->fetchAll(PDO::FET
 function cfg($key, $default='') { global $config; return htmlspecialchars($config[$key] ?? $default, ENT_QUOTES, 'UTF-8'); }
 ?>
 
+<form method="POST" id="mainForm">
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px">
 
 <!-- GENERAL -->
 <div class="adm-card">
   <div class="adm-card-header"><h2><i class="fas fa-globe" style="color:var(--gold)"></i> Información del Sitio</h2></div>
   <div class="adm-card-body">
-  <form method="POST" id="mainForm">
     <div style="display:flex;flex-direction:column;gap:16px">
       <div class="form-group">
         <label class="form-label">Nombre del Sitio</label>
@@ -123,9 +128,23 @@ function cfg($key, $default='') { global $config; return htmlspecialchars($confi
           <span class="toggle-slider"></span>
         </label>
       </label>
+      <label style="display:flex;align-items:center;justify-content:space-between;padding:14px;background:var(--offwhite);border-radius:8px">
+        <div><strong>Botones en el Banner Principal</strong><br><span style="font-size:12px;color:#64748b">Muestra "Ver Productos" y "Ver Servicios" sobre la foto del banner</span></div>
+        <label class="toggle">
+          <input type="checkbox" name="mostrar_botones_hero" value="1" <?= cfg('mostrar_botones_hero','0')==='1'?'checked':'' ?>>
+          <span class="toggle-slider"></span>
+        </label>
+      </label>
+      <label style="display:flex;align-items:center;justify-content:space-between;padding:14px;background:var(--offwhite);border-radius:8px">
+        <div><strong>Barra de Estadísticas</strong><br><span style="font-size:12px;color:#64748b">Muestra la franja azul de contadores debajo de las marcas</span></div>
+        <label class="toggle">
+          <input type="checkbox" name="mostrar_barra_stats" value="1" <?= cfg('mostrar_barra_stats','0')==='1'?'checked':'' ?>>
+          <span class="toggle-slider"></span>
+        </label>
+      </label>
     </div>
     <div style="margin-top:24px;padding-top:20px;border-top:1px solid #f1f5f9">
-      <button type="submit" form="mainForm" class="btn btn-gold" style="width:100%">
+      <button type="submit" class="btn btn-gold" style="width:100%">
         <i class="fas fa-save"></i> Guardar Toda la Configuración
       </button>
     </div>
@@ -133,5 +152,6 @@ function cfg($key, $default='') { global $config; return htmlspecialchars($confi
 </div>
 
 </div><!-- /grid -->
+</form>
 
 <?php require_once __DIR__ . '/includes/footer.php'; ?>

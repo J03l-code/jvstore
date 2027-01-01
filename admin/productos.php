@@ -124,6 +124,7 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'){
       'marca'             => trim($_POST['marca'] ?? ''),
       'modelo'            => trim($_POST['modelo'] ?? ''),
       'destacado'         => isset($_POST['destacado']) ? 1 : 0,
+      'en_banner_lateral' => isset($_POST['en_banner_lateral']) ? 1 : 0,
       'nuevo'             => isset($_POST['nuevo']) ? 1 : 0,
       'activo'            => isset($_POST['activo']) ? 1 : 0,
       'modalidad'         => in_array($_POST['modalidad'] ?? '', ['pedido', 'asesoramiento']) ? $_POST['modalidad'] : 'pedido',
@@ -352,6 +353,10 @@ $categorias = $db->query("SELECT * FROM categorias WHERE activo=1 ORDER BY nombr
             <label class="toggle"><input type="checkbox" name="destacado" <?= ($editProd['destacado']??0)?'checked':'' ?>><span class="toggle-slider"></span></label>
             <span>Producto Destacado</span>
           </label>
+          <label style="display:flex;align-items:center;gap:10px;cursor:pointer" title="Aparece en los 2 cuadros junto al banner principal (3 o más rotan en carrusel)">
+            <label class="toggle"><input type="checkbox" name="en_banner_lateral" <?= ($editProd['en_banner_lateral']??0)?'checked':'' ?>><span class="toggle-slider"></span></label>
+            <span>Mostrar junto al Banner <small style="color:#64748b;font-weight:400">(Carrusel lateral)</small></span>
+          </label>
           <label style="display:flex;align-items:center;gap:10px;cursor:pointer">
             <label class="toggle"><input type="checkbox" name="nuevo" <?= ($editProd['nuevo']??0)?'checked':'' ?>><span class="toggle-slider"></span></label>
             <span>Marcar como Nuevo</span>
@@ -503,6 +508,7 @@ $categorias = $db->query("SELECT * FROM categorias WHERE activo=1 ORDER BY nombr
         <strong style="display:block"><?= sanitize(truncateText($p['nombre'],35)) ?></strong>
         <?php if($p['sku']): ?><span style="font-size:11px;color:#94a3b8">SKU: <?= sanitize($p['sku']) ?></span><?php endif; ?>
         <?php if($p['destacado']): ?><span class="badge badge-info" style="margin-left:4px">Dest.</span><?php endif; ?>
+        <?php if(!empty($p['en_banner_lateral'])): ?><span class="badge badge-primary" style="margin-left:4px;background:#0ea5e9;color:#fff">Banner</span><?php endif; ?>
         <?php if($p['nuevo']): ?><span class="badge badge-success" style="margin-left:4px">Nuevo</span><?php endif; ?>
       </td>
       <td><?= sanitize($p['cat_nombre']??'—') ?></td>

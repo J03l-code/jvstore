@@ -108,14 +108,23 @@ h1,h2,h3,h4,h5,h6{font-family:var(--font-display);font-weight:700;letter-spacing
 .jv-dot{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.4);border:none;cursor:pointer;transition:all var(--trans);padding:0;}
 .jv-dot.active{background:var(--gold);width:24px;border-radius:4px;}
 
-.jv-hero-side{display:flex;flex-direction:column;gap:8px;}
-.jv-hero-card{background:var(--navy);border-radius:var(--radius);overflow:hidden;flex:1;position:relative;min-height:100px;cursor:pointer;transition:transform var(--trans);}
+.jv-hero-side{display:flex;flex-direction:column;gap:8px;position:relative;}
+.jv-hero-card{background:var(--navy);border-radius:var(--radius);overflow:hidden;flex:1;position:relative;min-height:190px;cursor:pointer;transition:transform var(--trans), opacity .35s ease;}
+.jv-hero-card.side-hidden{display:none !important;}
+.jv-hero-card.side-visible{display:block;animation:fadeSideCard .35s ease;}
+@keyframes fadeSideCard{from{opacity:.25;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
 .jv-hero-card:hover{transform:scale(1.02);}
-.jv-hero-card img{width:100%;height:100%;object-fit:cover;opacity:.7;}
-.jv-hero-card-body{position:absolute;inset:0;padding:16px;display:flex;flex-direction:column;justify-content:flex-end;}
+.jv-hero-card img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0;opacity:.82;}
+.jv-hero-card-overlay{position:absolute;inset:0;background:linear-gradient(180deg,rgba(17,28,51,.15) 0%,rgba(17,28,51,.85) 100%);z-index:1;}
+.jv-hero-card-body{position:relative;z-index:2;height:100%;padding:16px;display:flex;flex-direction:column;justify-content:flex-end;}
 .jv-hero-card-body .tag{background:var(--gold);color:var(--white);font-size:10px;font-weight:700;padding:3px 10px;border-radius:4px;width:fit-content;margin-bottom:6px;text-transform:uppercase;}
-.jv-hero-card-body h3{color:var(--white);font-size:14px;font-weight:700;line-height:1.2;}
+.jv-hero-card-body .tag.tag-wa{background:#25D366;}
+.jv-hero-card-body h3{color:var(--white);font-size:14px;font-weight:700;line-height:1.25;text-shadow:0 1px 3px rgba(0,0,0,.45);}
 .jv-hero-card-body .price{color:var(--gold);font-size:1.1rem;font-weight:800;margin-top:4px;}
+.side-wa-pill{display:inline-flex;align-items:center;gap:6px;margin-top:8px;background:#25D366;color:#fff;font-size:11.5px;font-weight:700;padding:5px 11px;border-radius:6px;width:fit-content;box-shadow:0 2px 8px rgba(0,0,0,.25);}
+.jv-side-controls{position:absolute;top:8px;right:8px;z-index:5;display:flex;flex-direction:column;gap:4px;}
+.jv-side-controls button{width:26px;height:26px;border-radius:50%;border:none;background:rgba(17,28,51,.72);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:11px;transition:background var(--trans);}
+.jv-side-controls button:hover{background:var(--gold);}
 
 /* ====== BRANDS MARQUEE ====== */
 .jv-brands{background:var(--white);border-top:1px solid var(--gray-light);border-bottom:1px solid var(--gray-light);padding:18px 0;overflow:hidden;}
